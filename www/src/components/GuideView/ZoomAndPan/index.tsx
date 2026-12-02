@@ -65,9 +65,17 @@ export function ZoomAndPanGuide() {
             <td>Wheel or trackpad over the plot</td>
             <td>
               Zooms around the pointer. <code>Shift</code> pans horizontally, <code>Ctrl/Cmd + Shift</code> vertically.
+              See Wheel and page scrolling below.
             </td>
             <td>
-              <code>wheel</code>, <code>wheelStep</code>, <code>wheelPanStep</code>
+              <code>wheel</code>, <code>wheelModifier</code>, <code>wheelStep</code>, <code>wheelPanStep</code>
+            </td>
+          </tr>
+          <tr>
+            <td>Trackpad pinch over the plot</td>
+            <td>Zooms around the pointer.</td>
+            <td>
+              <code>wheel</code>, <code>wheelStep</code>
             </td>
           </tr>
           <tr>
@@ -138,6 +146,47 @@ export function ZoomAndPanGuide() {
           </tr>
         </tbody>
       </table>
+
+      <h2>Wheel and page scrolling</h2>
+      <p>
+        A chart that zooms on the wheel competes with the page for it. By default (
+        <code>wheelModifier=&quot;none&quot;</code>) a plain wheel over the chart zooms, and the page scrolls only when
+        the viewport cannot change: scrolling out of a chart that already shows all data, or panning past an edge. A
+        continuous scroll that was zooming or panning stays with the chart when it reaches a limit, so the page does not
+        jump; scroll again after a short pause to move the page.
+      </p>
+      <p>
+        The default needs no instructions, but a reader who scrolls <em>up</em> a long page with the pointer over the
+        chart zooms into it. On pages where that matters, require a key with <code>wheelModifier</code>:
+      </p>
+      <pre>{`<ZoomAndPan wheelModifier="ctrl" />`}</pre>
+      <ul>
+        <li>
+          The plain wheel then always scrolls the page, but readers cannot discover the zoom by themselves. Recharts
+          renders no hint text, so add your own, in your readers’ language.
+        </li>
+        <li>
+          <code>&quot;ctrl&quot;</code> accepts <code>Ctrl</code> or <code>Cmd</code>. Because the key is spent on
+          enabling the wheel, <code>Shift</code> only pans horizontally over the plot; pan vertically over the y axis or
+          by dragging. Some systems use <code>Ctrl</code> + scroll to magnify the screen.
+        </li>
+        <li>
+          <code>&quot;alt&quot;</code> keeps <code>Ctrl/Cmd + Shift</code> for vertical panning, as{' '}
+          <code>Alt + Ctrl/Cmd + Shift</code>.
+        </li>
+      </ul>
+      <p>
+        Browsers generally report a trackpad pinch as a wheel event with <code>Ctrl</code> held. Recharts therefore
+        zooms on a pinch, and on <code>Ctrl</code> + wheel, whatever <code>wheelModifier</code> is, and never hands them
+        on to the browser’s page zoom while the pointer is over the plot or, with <code>axisInteractions</code>, an
+        axis.
+      </p>
+      <p>
+        The zoom is proportional to the size of the scroll. <code>wheelStep</code> is the factor of one notch of a
+        typical mouse wheel, and no single event zooms by more. A trackpad sends many small events which add up. Some
+        systems also report a small delta for a slowly turned mouse wheel, which then zooms less, just as it scrolls the
+        page less.
+      </p>
 
       <h2>Configuration</h2>
       <p>

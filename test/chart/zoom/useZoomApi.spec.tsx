@@ -35,7 +35,7 @@ function Probe({ captured }: { captured: Captured }): null {
 }
 
 function WheelGesture({ axis }: { axis: ZoomAxis }): null {
-  const config: WheelGestureConfig = { axis, regions: ['plot'], step: 2, panStep: 0.001 };
+  const config: WheelGestureConfig = { axis, regions: ['plot'], modifier: 'none', step: 2, panStep: 0.001 };
   useZoomGesture(installWheelGesture, config);
   return null;
 }
@@ -113,6 +113,42 @@ describe('useZoomApi', () => {
     act(() => api().zoomBy('x', 10, 0));
 
     expect(zoom()?.x).toEqual({ startRatio: 0, endRatio: 0.5 });
+  });
+
+  describe('reports whether the viewport changed', () => {
+    it('is false when zooming out of the full data, and true when zooming in', () => {
+      render(<Chart captured={captured} />);
+      act(() => {
+        expect(api().zoomBy('x', 0.5, 0.3)).toBe(false);
+        expect(api().zoomBy('x', 2, 0.3)).toBe(true);
+      });
+    });
+
+    it('is false at the deepest zoom', () => {
+      render(<Chart captured={captured} />);
+      act(() => {
+        api().zoomBy('x', 1000, 0.3);
+        expect(api().zoomBy('x', 1.15, 0.3)).toBe(false);
+      });
+    });
+
+    it('is false when panning past an edge', () => {
+      render(<Chart captured={captured} />);
+      act(() => {
+        expect(api().panBy('x', 0.1)).toBe(false);
+        api().zoomBy('x', 2, 0);
+        expect(api().panBy('x', -0.1)).toBe(false);
+        expect(api().panBy('x', 0.1)).toBe(true);
+      });
+    });
+
+    it('is true for the small change of one trackpad event at the deepest zoom limits', () => {
+      render(<Chart captured={captured} />);
+      act(() => {
+        api().setAxisViewport('x', { startRatio: 0.5, endRatio: 0.5001 });
+        expect(api().panBy('x', 0.001)).toBe(true);
+      });
+    });
   });
 
   describe('panBy works in screen directions', () => {

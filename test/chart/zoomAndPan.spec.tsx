@@ -59,6 +59,24 @@ describe('<ZoomAndPan />', () => {
     expect(onZoomViewportChange).not.toHaveBeenCalled();
   });
 
+  it('lets the page scroll when scrolling out of a chart that shows all data', () => {
+    const { wrapper } = renderChart();
+    expect(fireEvent.wheel(wrapper, { deltaY: 100, clientX: 200, clientY: 150, cancelable: true })).toBe(true);
+    expect(fireEvent.wheel(wrapper, { deltaY: -100, clientX: 200, clientY: 150, cancelable: true })).toBe(false);
+  });
+
+  it('leaves a plain wheel to the page with wheelModifier', async () => {
+    const onZoomChange = vi.fn();
+    const { wrapper } = renderChart({ wheelModifier: 'alt', onZoomChange });
+
+    expect(fireEvent.wheel(wrapper, { deltaY: -100, clientX: 200, clientY: 150 })).toBe(true);
+    flushRaf();
+    expect(onZoomChange).not.toHaveBeenCalled();
+
+    fireEvent.wheel(wrapper, { deltaY: -100, clientX: 200, clientY: 150, altKey: true });
+    await waitFor(() => expect(onZoomChange).toHaveBeenCalled());
+  });
+
   it('keeps one-finger touch drag for tooltip/cursor by default', async () => {
     const onZoomViewportChange = vi.fn();
     const { wrapper } = renderChart({ defaultZoomViewport: { x: { start: 0.25, end: 0.75 } }, onZoomViewportChange });

@@ -28,11 +28,25 @@ export type ZoomAndPanProps = {
    * further. @defaultValue 'xy'
    */
   axis?: ZoomAxis;
-  /** Wheel or trackpad over the plot zooms around the pointer; Shift + wheel pans. @defaultValue true */
+  /**
+   * Wheel or trackpad over the plot zooms around the pointer; Shift + wheel pans. Where the viewport
+   * cannot change, for example when scrolling out of a chart that shows all data, the page scrolls.
+   * @defaultValue true
+   */
   wheel?: boolean;
-  /** Zoom factor per wheel notch and per keyboard zoom step. `1.15` zooms in by 15%. @defaultValue 1.15 */
+  /**
+   * Key to hold for the wheel to zoom or pan, so that a plain wheel always scrolls the page: `alt`,
+   * or `ctrl` for Ctrl or Cmd. A trackpad pinch (and Ctrl + wheel, which browsers report the same
+   * way) zooms whatever this is set to. With `ctrl`, Shift pans only horizontally over the plot.
+   * @defaultValue 'none'
+   */
+  wheelModifier?: 'none' | 'alt' | 'ctrl';
+  /**
+   * Zoom factor per wheel notch and per keyboard zoom step. `1.15` zooms in by 15%. Smaller wheel
+   * deltas, as from a trackpad, zoom proportionally less. @defaultValue 1.15
+   */
   wheelStep?: number;
-  /** Fraction of the visible window panned per unit of Shift + wheel delta. @defaultValue 0.0015 */
+  /** Fraction of the visible window panned per pixel of Shift + wheel delta. @defaultValue 0.0015 */
   wheelPanStep?: number;
   /** Drag the plot to pan. @defaultValue true */
   pan?: boolean;
@@ -90,6 +104,7 @@ export type ZoomAndPanProps = {
 export const zoomAndPanDefaultProps = {
   axis: 'xy',
   wheel: true,
+  wheelModifier: 'none',
   wheelStep: 1.15,
   wheelPanStep: 0.0015,
   pan: true,
@@ -171,6 +186,7 @@ export function ZoomAndPan(outsideProps: ZoomAndPanProps) {
   const axis = gestureAxis ?? props.axis;
   const {
     axisInteractions,
+    wheelModifier,
     wheelStep,
     wheelPanStep,
     pan,
@@ -186,10 +202,11 @@ export function ZoomAndPan(outsideProps: ZoomAndPanProps) {
     (): WheelGestureConfig => ({
       axis,
       regions: axisInteractions ? ['plot', 'xAxis', 'yAxis'] : ['plot'],
+      modifier: wheelModifier,
       step: wheelStep,
       panStep: wheelPanStep,
     }),
-    [axis, axisInteractions, wheelStep, wheelPanStep],
+    [axis, axisInteractions, wheelModifier, wheelStep, wheelPanStep],
   );
   const dragPan = useMemo(
     (): PointerGestureConfig => ({ axis, regions: dragRegions(axisInteractions), action: 'pan', modifier: 'none' }),

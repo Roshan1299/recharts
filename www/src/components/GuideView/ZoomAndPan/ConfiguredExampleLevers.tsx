@@ -23,6 +23,18 @@ const configuredExampleLevers = [
     getValue: state => state.wheel,
     onChange: (wheel, state) => ({ ...state, wheel }),
   }),
+  createSelectLever<ZoomConfigControls, ZoomConfigControls['wheelModifier']>({
+    key: 'wheelModifier',
+    label: 'wheelModifier',
+    options: [
+      { value: 'none', label: 'none (plain wheel zooms, default)' },
+      { value: 'alt', label: 'alt (hold Alt or Option)' },
+      { value: 'ctrl', label: 'ctrl (hold Ctrl or Cmd)' },
+    ],
+    description: 'Key to hold for the wheel to act. Without it, the page scrolls. Trackpad pinch needs no key.',
+    getValue: state => state.wheelModifier,
+    onChange: (wheelModifier, state) => ({ ...state, wheelModifier }),
+  }),
   createCheckboxLever<ZoomConfigControls>({
     key: 'pan',
     label: 'pan',
