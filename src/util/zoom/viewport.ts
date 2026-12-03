@@ -99,8 +99,8 @@ export function isFullViewport(viewport: AxisViewport): boolean {
  * Returns `true` when two viewports are equal within a small tolerance. Used to break controlled
  * vs internal-state update loops where floating-point drift would otherwise make them differ.
  */
-export function viewportsEqual(a: AxisViewport, b: AxisViewport, tolerance: number = 1e-6): boolean {
-  return Math.abs(a.startRatio - b.startRatio) < tolerance && Math.abs(a.endRatio - b.endRatio) < tolerance;
+export function viewportsEqual(a: AxisViewport, b: AxisViewport): boolean {
+  return Math.abs(a.startRatio - b.startRatio) < 1e-6 && Math.abs(a.endRatio - b.endRatio) < 1e-6;
 }
 
 /**

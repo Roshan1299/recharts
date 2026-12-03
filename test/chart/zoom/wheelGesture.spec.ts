@@ -8,7 +8,7 @@ const WHEEL_PAN_STEP = 0.0015;
 const defaultConfig: WheelGestureConfig = {
   axis: 'xy',
   regions: ['plot', 'xAxis', 'yAxis', 'xScrollbar', 'yScrollbar'],
-  modifier: 'none',
+  plainWheel: 'zoom',
   step: WHEEL_STEP,
   panStep: WHEEL_PAN_STEP,
 };
@@ -353,11 +353,20 @@ describe('installWheelGesture', () => {
       expect(pinch(5, { shiftKey: true }).defaultPrevented).toBe(true);
     });
 
-    it.each(['alt', 'ctrl'] as const)('works when the %s modifier is required', modifier => {
-      install({ modifier });
+    it.each(['page', 'zoom', 'pan'] as const)('zooms with plainWheel=%s', plainWheel => {
+      install({ plainWheel });
 
       expect(pinch(-5).defaultPrevented).toBe(true);
-      expect(api.zoomBy).toHaveBeenCalled();
+      expect(api.zoomBy).toHaveBeenCalledTimes(2);
+      expect(api.panBy).not.toHaveBeenCalled();
+    });
+
+    it('is kept from the page zoom over an axis the chart does not zoom', () => {
+      api.pointerRegion.mockReturnValue('yAxis');
+      install({ axis: 'x' });
+
+      expect(pinch(-5).defaultPrevented).toBe(true);
+      expect(api.zoomBy).not.toHaveBeenCalled();
     });
 
     it('zooms a scrollbar dimension instead of panning it', () => {
@@ -370,49 +379,94 @@ describe('installWheelGesture', () => {
     });
   });
 
-  describe('required modifier', () => {
+  describe('plainWheel', () => {
     const scroll = (init: WheelEventInit = {}) => {
       const event = wheelEvent({ deltaY: -100, clientX: 50, clientY: 50, ...init });
       api.element.dispatchEvent(event);
       return event;
     };
 
-    it.each(['alt', 'ctrl'] as const)('leaves a plain and a Shift wheel to the page when %s is required', modifier => {
-      install({ modifier });
+    describe('page', () => {
+      it.each(['plot', 'xAxis', 'yAxis'] as const)('leaves a plain wheel over the %s to the page', region => {
+        api.pointerRegion.mockReturnValue(region);
+        install({ plainWheel: 'page' });
 
-      expect(scroll().defaultPrevented).toBe(false);
-      expect(scroll({ shiftKey: true }).defaultPrevented).toBe(false);
-      expect(api.zoomBy).not.toHaveBeenCalled();
-      expect(api.panBy).not.toHaveBeenCalled();
+        expect(scroll().defaultPrevented).toBe(false);
+        expect(api.zoomBy).not.toHaveBeenCalled();
+        expect(api.panBy).not.toHaveBeenCalled();
+      });
+
+      it.each(['ctrlKey', 'metaKey'] as const)('zooms with %s', key => {
+        install({ plainWheel: 'page' });
+
+        expect(scroll({ [key]: true }).defaultPrevented).toBe(true);
+        expect(api.zoomBy).toHaveBeenCalledWith('x', WHEEL_STEP, 0.5);
+        expect(api.zoomBy).toHaveBeenCalledWith('y', WHEEL_STEP, 0.5);
+      });
+
+      it('zooms only that axis with Ctrl over an axis band', () => {
+        api.pointerRegion.mockReturnValue('xAxis');
+        install({ plainWheel: 'page' });
+        scroll({ ctrlKey: true });
+
+        expect(api.zoomBy).toHaveBeenCalledTimes(1);
+        expect(api.zoomBy).toHaveBeenCalledWith('x', WHEEL_STEP, 0.5);
+      });
+
+      it('pans with Shift, and vertically with Ctrl + Shift', () => {
+        install({ plainWheel: 'page' });
+        scroll({ shiftKey: true });
+        expect(api.panBy).toHaveBeenLastCalledWith('x', -100 * WHEEL_PAN_STEP);
+
+        scroll({ shiftKey: true, ctrlKey: true });
+        expect(api.panBy).toHaveBeenLastCalledWith('y', -100 * WHEEL_PAN_STEP);
+        expect(api.zoomBy).not.toHaveBeenCalled();
+      });
     });
 
-    it('zooms with Alt, pans with Alt + Shift, and pans vertically with Alt + Ctrl + Shift', () => {
-      install({ modifier: 'alt' });
-      scroll({ altKey: true });
-      expect(api.zoomBy).toHaveBeenCalledWith('x', WHEEL_STEP, 0.5);
+    describe('pan', () => {
+      it('pans each dimension by its own delta over the plot', () => {
+        install({ plainWheel: 'pan' });
 
-      scroll({ altKey: true, shiftKey: true });
-      expect(api.panBy).toHaveBeenLastCalledWith('x', -100 * WHEEL_PAN_STEP);
+        expect(scroll({ deltaX: 20, deltaY: -40 }).defaultPrevented).toBe(true);
+        expect(api.panBy).toHaveBeenCalledWith('x', 20 * WHEEL_PAN_STEP);
+        expect(api.panBy).toHaveBeenCalledWith('y', -40 * WHEEL_PAN_STEP);
+        expect(api.zoomBy).not.toHaveBeenCalled();
+      });
 
-      scroll({ altKey: true, ctrlKey: true, shiftKey: true });
-      expect(api.panBy).toHaveBeenLastCalledWith('y', -100 * WHEEL_PAN_STEP);
-    });
+      it('pans only that axis over an axis band, by the dominant delta', () => {
+        api.pointerRegion.mockReturnValue('xAxis');
+        install({ plainWheel: 'pan' });
+        scroll({ deltaY: 40 });
 
-    it('does not take Ctrl + Shift for Alt', () => {
-      install({ modifier: 'alt' });
+        expect(api.panBy).toHaveBeenCalledTimes(1);
+        expect(api.panBy).toHaveBeenCalledWith('x', 40 * WHEEL_PAN_STEP);
+      });
 
-      expect(scroll({ ctrlKey: true, shiftKey: true }).defaultPrevented).toBe(false);
-      expect(api.panBy).not.toHaveBeenCalled();
-    });
+      it('leaves a mostly vertical swipe to the page on a chart that only pans x', () => {
+        install({ plainWheel: 'pan', axis: 'x' });
 
-    it.each(['ctrlKey', 'metaKey'] as const)('with ctrl required, accepts %s and pans horizontally with Shift', key => {
-      install({ modifier: 'ctrl' });
-      scroll({ [key]: true });
-      expect(api.zoomBy).toHaveBeenCalledWith('x', WHEEL_STEP, 0.5);
+        expect(scroll({ deltaX: 3, deltaY: 40 }).defaultPrevented).toBe(false);
+        expect(api.panBy).not.toHaveBeenCalled();
+        expect(scroll({ deltaX: 40, deltaY: 3 }).defaultPrevented).toBe(true);
+        expect(api.panBy).toHaveBeenCalledWith('x', 40 * WHEEL_PAN_STEP);
+      });
 
-      scroll({ [key]: true, shiftKey: true });
-      expect(api.panBy).toHaveBeenCalledWith('x', -100 * WHEEL_PAN_STEP);
-      expect(api.panBy).not.toHaveBeenCalledWith('y', expect.anything());
+      it('scrolls the page when the larger delta cannot move, without drifting sideways', () => {
+        api.panBy.mockImplementation(dimension => dimension === 'x');
+        install({ plainWheel: 'pan' });
+
+        expect(scroll({ deltaX: 3, deltaY: 40 }).defaultPrevented).toBe(false);
+        expect(api.panBy).not.toHaveBeenCalledWith('x', expect.anything());
+      });
+
+      it('zooms with Ctrl', () => {
+        install({ plainWheel: 'pan' });
+        scroll({ ctrlKey: true });
+
+        expect(api.zoomBy).toHaveBeenCalledWith('x', WHEEL_STEP, 0.5);
+        expect(api.panBy).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -481,9 +535,9 @@ describe('installWheelGesture', () => {
       expect(scrollAfter(10).defaultPrevented).toBe(false);
     });
 
-    it('does not hold the page once the required modifier is released', () => {
-      install({ modifier: 'alt' });
-      scrollAfter(0, { altKey: true });
+    it('does not hold a plain wheel that belongs to the page', () => {
+      install({ plainWheel: 'page' });
+      scrollAfter(0, { shiftKey: true });
 
       expect(scrollAfter(10).defaultPrevented).toBe(false);
     });

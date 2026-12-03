@@ -35,7 +35,7 @@ function Probe({ captured }: { captured: Captured }): null {
 }
 
 function WheelGesture({ axis }: { axis: ZoomAxis }): null {
-  const config: WheelGestureConfig = { axis, regions: ['plot'], modifier: 'none', step: 2, panStep: 0.001 };
+  const config: WheelGestureConfig = { axis, regions: ['plot'], plainWheel: 'zoom', step: 2, panStep: 0.001 };
   useZoomGesture(installWheelGesture, config);
   return null;
 }
@@ -142,12 +142,13 @@ describe('useZoomApi', () => {
       });
     });
 
-    it('is true for the small change of one trackpad event at the deepest zoom limits', () => {
+    it('is false for a change too small for the store to keep', () => {
       render(<Chart captured={captured} />);
       act(() => {
         api().setAxisViewport('x', { startRatio: 0.5, endRatio: 0.5001 });
-        expect(api().panBy('x', 0.001)).toBe(true);
+        expect(api().panBy('x', 0.001)).toBe(false);
       });
+      expect(zoom()?.x.startRatio).toBe(0.5);
     });
   });
 

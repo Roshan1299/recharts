@@ -88,8 +88,8 @@ export function useZoomApi(setSelection: (rect: SelectionRect | null) => void): 
       return state == null ? undefined : selectChartOffsetInternal(state);
     };
     const moveViewport = (state: RechartsRootState, dimension: ZoomDimension, viewport: AxisViewport): boolean => {
-      // Only floating point noise counts as unchanged: a single trackpad event at a deep zoom moves very little.
-      if (viewportsEqual(state.zoom[dimension], viewport, 1e-10)) {
+      // The same comparison as the reducer, so that a change it would drop is not reported as one.
+      if (viewportsEqual(state.zoom[dimension], viewport)) {
         return false;
       }
       dispatch(setAxisViewport({ dimension, viewport }));

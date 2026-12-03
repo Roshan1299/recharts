@@ -8,7 +8,7 @@ const chartStyle = { width: '100%', maxWidth: 700, maxHeight: '70vh', aspectRati
 export type ZoomConfigControls = {
   zoomAxis: ZoomAxis;
   wheel: boolean;
-  wheelModifier: 'none' | 'alt' | 'ctrl';
+  plainWheel: 'page' | 'zoom' | 'pan';
   pan: boolean;
   dragToZoom: boolean;
   axisInteractions: boolean;
@@ -31,7 +31,7 @@ export type ZoomConfigControls = {
 export const configuredExampleDefaultState: ZoomConfigControls = {
   zoomAxis: 'xy',
   wheel: true,
-  wheelModifier: 'none',
+  plainWheel: 'page',
   pan: true,
   dragToZoom: true,
   axisInteractions: true,

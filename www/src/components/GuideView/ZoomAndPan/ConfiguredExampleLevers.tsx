@@ -19,21 +19,21 @@ const configuredExampleLevers = [
   createCheckboxLever<ZoomConfigControls>({
     key: 'wheel',
     label: 'wheel',
-    description: 'Mouse wheel and trackpad zoom over the plot. Shift + wheel pans.',
+    description: 'Ctrl/Cmd + wheel and trackpad pinch zoom. Shift + wheel pans.',
     getValue: state => state.wheel,
     onChange: (wheel, state) => ({ ...state, wheel }),
   }),
-  createSelectLever<ZoomConfigControls, ZoomConfigControls['wheelModifier']>({
-    key: 'wheelModifier',
-    label: 'wheelModifier',
+  createSelectLever<ZoomConfigControls, ZoomConfigControls['plainWheel']>({
+    key: 'plainWheel',
+    label: 'plainWheel',
     options: [
-      { value: 'none', label: 'none (plain wheel zooms, default)' },
-      { value: 'alt', label: 'alt (hold Alt or Option)' },
-      { value: 'ctrl', label: 'ctrl (hold Ctrl or Cmd)' },
+      { value: 'page', label: 'page (scroll the page, default)' },
+      { value: 'zoom', label: 'zoom' },
+      { value: 'pan', label: 'pan (trackpad: two-finger drag pans)' },
     ],
-    description: 'Key to hold for the wheel to act. Without it, the page scrolls. Trackpad pinch needs no key.',
-    getValue: state => state.wheelModifier,
-    onChange: (wheelModifier, state) => ({ ...state, wheelModifier }),
+    description: 'What the wheel, or a two-finger drag, does without Ctrl, Cmd or Shift.',
+    getValue: state => state.plainWheel,
+    onChange: (plainWheel, state) => ({ ...state, plainWheel }),
   }),
   createCheckboxLever<ZoomConfigControls>({
     key: 'pan',
